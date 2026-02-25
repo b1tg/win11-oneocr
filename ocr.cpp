@@ -73,7 +73,10 @@ private:
 OneOcrEngine::OneOcrEngine(const std::string& dllPath) {
     m_hDLL = LoadLibraryA(dllPath.c_str());
     if (!m_hDLL) {
-        throw std::runtime_error("Failed to load " + dllPath + ". Error code: " + std::to_string(GetLastError()));
+        throw std::runtime_error("Failed to load " + dllPath + ".\n"
+            "Make sure oneocr.dll, oneocr.onemodel, and onnxruntime.dll are in the same folder as this program.\n"
+            "Refer to GUIDE.md for instructions on how to obtain these files.\n"
+            "Error code: " + std::to_string(GetLastError()));
     }
     loadFunctions();
 }
@@ -137,7 +140,9 @@ void OneOcrEngine::Process(const Mat& img) {
 
     const char *key = "kj)TGtrK>f]b[Piow.gU+nC@s\"\"\"\"\"\"4";
     if (CreateOcrPipeline((__int64)"oneocr.onemodel", (__int64)key, ctx, &pipeline) != 0) {
-        throw std::runtime_error("CreateOcrPipeline failed. Check if oneocr.onemodel exists and the key is correct.");
+        throw std::runtime_error("CreateOcrPipeline failed.\n"
+            "This usually means 'oneocr.onemodel' is missing or the decryption key is invalid.\n"
+            "Ensure 'oneocr.onemodel' is in the same folder as the executable.");
     }
 
     cout << "OCR model loaded..." << endl;
@@ -204,8 +209,7 @@ int main(int argc, char *argv[]) {
         string imagePath = argv[1];
         Mat img = imread(imagePath, IMREAD_UNCHANGED);
         if (img.empty()) {
-            cerr << "Failed to read image: " << imagePath << endl;
-            return -1;
+            throw std::runtime_error("Failed to read image: " + imagePath + "\nPlease check if the file exists and the path is correct.");
         }
 
         OneOcrEngine engine;
