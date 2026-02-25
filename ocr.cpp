@@ -1,180 +1,220 @@
+#include <Windows.h>
 #include <cassert>
 #include <fstream>
 #include <iostream>
 #include <vector>
+#include <string>
+#include <stdexcept>
+#include <memory>
 
-#include <Windows.h>
 #include <opencv2/opencv.hpp>
-#include <stdio.h>
+
 using namespace cv;
 using namespace std;
 
-typedef struct {
-  __int32 t;
-  __int32 col;
-  __int32 row;
-  __int32 _unk;
-  __int64 step;
-  __int64 data_ptr;
-} Img;
+// DLL image structure
+struct OcrImage {
+    __int32 type;
+    __int32 cols;
+    __int32 rows;
+    __int32 _unk;
+    __int64 step;
+    __int64 data_ptr;
+};
 
-typedef __int64(__cdecl *CreateOcrInitOptions_t)(__int64 *);
-typedef __int64(__cdecl *GetOcrLineCount_t)(__int64, __int64 *);
-typedef __int64(__cdecl *GetOcrLine_t)(__int64, __int64, __int64 *);
-typedef __int64(__cdecl *GetOcrLineContent_t)(__int64, __int64 *);
-typedef __int64(__cdecl *GetOcrLineBoundingBox_t)(__int64, __int64 *);
-typedef __int64(__cdecl *GetOcrLineWordCount_t)(__int64, __int64 *);
-typedef __int64(__cdecl *GetOcrWord_t)(__int64, __int64, __int64 *);
-typedef __int64(__cdecl *GetOcrWordContent_t)(__int64, __int64 *);
-typedef __int64(__cdecl *GetOcrWordBoundingBox_t)(__int64, __int64 *);
-typedef __int64(__cdecl *OcrProcessOptionsSetMaxRecognitionLineCount_t)(
-    __int64, __int64);
-typedef __int64(__cdecl *RunOcrPipeline_t)(__int64, Img *, __int64, __int64 *);
-typedef __int64(__cdecl *CreateOcrProcessOptions_t)(__int64 *);
-typedef __int64(__cdecl *OcrInitOptionsSetUseModelDelayLoad_t)(__int64, char);
-typedef __int64(__cdecl *CreateOcrPipeline_t)(__int64, __int64, __int64,
-                                              __int64 *);
+// Bounding box (4 points, 8 floats)
+struct BBox {
+    float points[8];
+};
 
-void ocr(Img img) {
-  HINSTANCE hDLL = LoadLibraryA("oneocr.dll");
-  if (hDLL == NULL) {
-    std::cerr << "Failed to load DLL: " << GetLastError() << std::endl;
-    return;
-  }
-  // Get function pointers
-  CreateOcrInitOptions_t CreateOcrInitOptions =
-      (CreateOcrInitOptions_t)GetProcAddress(hDLL, "CreateOcrInitOptions");
-  GetOcrLineCount_t GetOcrLineCount =
-      (GetOcrLineCount_t)GetProcAddress(hDLL, "GetOcrLineCount");
-  CreateOcrProcessOptions_t CreateOcrProcessOptions =
-      (CreateOcrProcessOptions_t)GetProcAddress(hDLL,
-                                                "CreateOcrProcessOptions");
-  CreateOcrPipeline_t CreateOcrPipeline =
-      (CreateOcrPipeline_t)GetProcAddress(hDLL, "CreateOcrPipeline");
-  OcrInitOptionsSetUseModelDelayLoad_t OcrInitOptionsSetUseModelDelayLoad =
-      (OcrInitOptionsSetUseModelDelayLoad_t)GetProcAddress(
-          hDLL, "OcrInitOptionsSetUseModelDelayLoad");
-  OcrProcessOptionsSetMaxRecognitionLineCount_t
-      OcrProcessOptionsSetMaxRecognitionLineCount =
-          (OcrProcessOptionsSetMaxRecognitionLineCount_t)GetProcAddress(
-              hDLL, "OcrProcessOptionsSetMaxRecognitionLineCount");
-  RunOcrPipeline_t RunOcrPipeline =
-      (RunOcrPipeline_t)GetProcAddress(hDLL, "RunOcrPipeline");
-  GetOcrLine_t GetOcrLine = (GetOcrLine_t)GetProcAddress(hDLL, "GetOcrLine");
-  GetOcrLineContent_t GetOcrLineContent =
-      (GetOcrLineContent_t)GetProcAddress(hDLL, "GetOcrLineContent");
-  GetOcrLineBoundingBox_t GetOcrLineBoundingBox =
-      (GetOcrLineBoundingBox_t)GetProcAddress(hDLL, "GetOcrLineBoundingBox");
-  GetOcrLineWordCount_t GetOcrLineWordCount =
-      (GetOcrLineWordCount_t)GetProcAddress(hDLL, "GetOcrLineWordCount");
-  GetOcrWord_t GetOcrWord = (GetOcrWord_t)GetProcAddress(hDLL, "GetOcrWord");
-  GetOcrWordContent_t GetOcrWordContent =
-      (GetOcrWordContent_t)GetProcAddress(hDLL, "GetOcrWordContent");
-  GetOcrWordBoundingBox_t GetOcrWordBoundingBox =
-      (GetOcrWordBoundingBox_t)GetProcAddress(hDLL, "GetOcrWordBoundingBox");
-  __int64 ctx = 0;
-  __int64 pipeline = 0;
-  __int64 opt = 0;
-  __int64 instance = 0;
-  __int64 res = CreateOcrInitOptions(&ctx);
-  assert(res == 0);
-  res = OcrInitOptionsSetUseModelDelayLoad(ctx, 0);
-  assert(res == 0);
-  // key: kj)TGtrK>f]b[Piow.gU+nC@s""""""4
-  const char *key = {"kj)TGtrK>f]b[Piow.gU+nC@s\"\"\"\"\"\"4"};
-  res = CreateOcrPipeline((__int64)"oneocr.onemodel", (__int64)key, ctx,
-                          &pipeline);
-  printf("OCR model loaded...\n");
-  // printf("res: %lld, ctx: 0x%llx, pipeline: 0x%llx\n", res, ctx, pipeline);
-  // The key is for the AI model, if key is not right, CreateOcrPipeline will
-  // return 6 with error message: Crypto.cpp:78 Check failed: meta->magic_number
-  // == MAGIC_NUMBER (0 vs. 1) Unable to uncompress. Source data mismatch.
-  res = CreateOcrProcessOptions(&opt);
-  assert(res == 0);
-  res = OcrProcessOptionsSetMaxRecognitionLineCount(opt, 1000);
-  assert(res == 0);
-#ifdef DEBUG
-  __int16 *ibs = reinterpret_cast<__int16 *>(&img);
-  for (int i = 0; i < 8; i++) {
-    printf("%02x ", ibs[i]);
-  }
-  printf("\n");
-#endif
-  assert(sizeof(img) == 0x20);
-  res = RunOcrPipeline(pipeline, &img, opt, &instance);
-  assert(res == 0);
-  printf("Running ocr pipeline...\n");
-#ifdef DEBUG  
-  printf("\t ctx: 0x%llx, pipeline: 0x%llx, opt: 0x%llx, instance: "
-         "0x%llx\n",
-         ctx, pipeline, opt, instance);
-#endif
-  __int64 lc;
-  res = GetOcrLineCount(instance, &lc);
-  assert(res == 0);
-  printf("Recognize %lld lines\n", lc);
-  for (__int64 lci = 0; lci < lc; lci++) {
-    __int64 line = 0;
-    __int64 v106 = 0;
-    GetOcrLine(instance, lci, &line);
-    if (!line) {
-      continue;
+class OneOcrEngine {
+public:
+    typedef __int64(__cdecl *CreateOcrInitOptions_t)(__int64 *);
+    typedef __int64(__cdecl *GetOcrLineCount_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrLine_t)(__int64, __int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrLineContent_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrLineBoundingBox_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrLineWordCount_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrWord_t)(__int64, __int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrWordContent_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *GetOcrWordBoundingBox_t)(__int64, __int64 *);
+    typedef __int64(__cdecl *OcrProcessOptionsSetMaxRecognitionLineCount_t)(__int64, __int64);
+    typedef __int64(__cdecl *RunOcrPipeline_t)(__int64, OcrImage *, __int64, __int64 *);
+    typedef __int64(__cdecl *CreateOcrProcessOptions_t)(__int64 *);
+    typedef __int64(__cdecl *OcrInitOptionsSetUseModelDelayLoad_t)(__int64, char);
+    typedef __int64(__cdecl *CreateOcrPipeline_t)(__int64, __int64, __int64, __int64 *);
+
+    OneOcrEngine(const std::string& dllPath = "oneocr.dll");
+    ~OneOcrEngine();
+
+    void Process(const Mat& img);
+
+private:
+    HINSTANCE m_hDLL;
+
+    CreateOcrInitOptions_t CreateOcrInitOptions;
+    GetOcrLineCount_t GetOcrLineCount;
+    GetOcrLine_t GetOcrLine;
+    GetOcrLineContent_t GetOcrLineContent;
+    GetOcrLineBoundingBox_t GetOcrLineBoundingBox;
+    GetOcrLineWordCount_t GetOcrLineWordCount;
+    GetOcrWord_t GetOcrWord;
+    GetOcrWordContent_t GetOcrWordContent;
+    GetOcrWordBoundingBox_t GetOcrWordBoundingBox;
+    OcrProcessOptionsSetMaxRecognitionLineCount_t OcrProcessOptionsSetMaxRecognitionLineCount;
+    RunOcrPipeline_t RunOcrPipeline;
+    CreateOcrProcessOptions_t CreateOcrProcessOptions;
+    OcrInitOptionsSetUseModelDelayLoad_t OcrInitOptionsSetUseModelDelayLoad;
+    CreateOcrPipeline_t CreateOcrPipeline;
+
+    void loadFunctions();
+};
+
+OneOcrEngine::OneOcrEngine(const std::string& dllPath) {
+    m_hDLL = LoadLibraryA(dllPath.c_str());
+    if (!m_hDLL) {
+        throw std::runtime_error("Failed to load " + dllPath + ". Error code: " + std::to_string(GetLastError()));
     }
-    __int64 line_content = 0;
-    GetOcrLineContent(line, &line_content);
-    char *lcs = reinterpret_cast<char *>(line_content);
-    printf("%02lld: %s\n", lci, lcs);
-    // GetOcrLineBoundingBox(line, &v106);
-    __int64 lr = 0;
-    GetOcrLineWordCount(line, &lr);
-    for (__int64 j = 0; j < lr; j++) {
-      __int64 v105 = 0;
-      __int64 v107 = 0;
-      __int64 lpMultiByteStr = 0;
-      GetOcrWord(line, j, &v105);
-      GetOcrWordContent(v105, &lpMultiByteStr);
-      GetOcrWordBoundingBox(v105, &v107);
+    loadFunctions();
+}
+
+OneOcrEngine::~OneOcrEngine() {
+    if (m_hDLL) {
+        FreeLibrary(m_hDLL);
     }
-  }
+}
+
+#define LOAD_FUNC(name) \
+    name = (name##_t)GetProcAddress(m_hDLL, #name); \
+    if (!name) throw std::runtime_error("Failed to get address for " #name);
+
+void OneOcrEngine::loadFunctions() {
+    LOAD_FUNC(CreateOcrInitOptions);
+    LOAD_FUNC(GetOcrLineCount);
+    LOAD_FUNC(GetOcrLine);
+    LOAD_FUNC(GetOcrLineContent);
+    LOAD_FUNC(GetOcrLineBoundingBox);
+    LOAD_FUNC(GetOcrLineWordCount);
+    LOAD_FUNC(GetOcrWord);
+    LOAD_FUNC(GetOcrWordContent);
+    LOAD_FUNC(GetOcrWordBoundingBox);
+    LOAD_FUNC(OcrProcessOptionsSetMaxRecognitionLineCount);
+    LOAD_FUNC(RunOcrPipeline);
+    LOAD_FUNC(CreateOcrProcessOptions);
+    LOAD_FUNC(OcrInitOptionsSetUseModelDelayLoad);
+    LOAD_FUNC(CreateOcrPipeline);
+}
+
+void OneOcrEngine::Process(const Mat& img) {
+    Mat img_rgba;
+    if (img.channels() == 3) {
+        cvtColor(img, img_rgba, COLOR_BGR2BGRA);
+    } else if (img.channels() == 4) {
+        img_rgba = img;
+    } else {
+        throw std::runtime_error("Unsupported image type (must be 3 or 4 channels)");
+    }
+
+    OcrImage ig = {
+        .type = 3,
+        .cols = img_rgba.cols,
+        .rows = img_rgba.rows,
+        ._unk = 0,
+        .step = (__int64)img_rgba.step,
+        .data_ptr = (__int64)img_rgba.data
+    };
+
+    __int64 ctx = 0;
+    __int64 pipeline = 0;
+    __int64 opt = 0;
+    __int64 instance = 0;
+
+    if (CreateOcrInitOptions(&ctx) != 0) throw std::runtime_error("CreateOcrInitOptions failed");
+
+    // Ensure ctx is freed? No obvious free function, but we should be careful.
+
+    if (OcrInitOptionsSetUseModelDelayLoad(ctx, 0) != 0) throw std::runtime_error("OcrInitOptionsSetUseModelDelayLoad failed");
+
+    const char *key = "kj)TGtrK>f]b[Piow.gU+nC@s\"\"\"\"\"\"4";
+    if (CreateOcrPipeline((__int64)"oneocr.onemodel", (__int64)key, ctx, &pipeline) != 0) {
+        throw std::runtime_error("CreateOcrPipeline failed. Check if oneocr.onemodel exists and the key is correct.");
+    }
+
+    cout << "OCR model loaded..." << endl;
+
+    if (CreateOcrProcessOptions(&opt) != 0) throw std::runtime_error("CreateOcrProcessOptions failed");
+    if (OcrProcessOptionsSetMaxRecognitionLineCount(opt, 1000) != 0) throw std::runtime_error("OcrProcessOptionsSetMaxRecognitionLineCount failed");
+
+    if (RunOcrPipeline(pipeline, &ig, opt, &instance) != 0) throw std::runtime_error("RunOcrPipeline failed");
+
+    cout << "Running OCR pipeline..." << endl;
+
+    __int64 lc = 0;
+    if (GetOcrLineCount(instance, &lc) != 0) throw std::runtime_error("GetOcrLineCount failed");
+
+    cout << "Recognized " << lc << " lines" << endl;
+
+    for (__int64 i = 0; i < lc; i++) {
+        __int64 line = 0;
+        GetOcrLine(instance, i, &line);
+        if (!line) continue;
+
+        __int64 line_content_ptr = 0;
+        GetOcrLineContent(line, &line_content_ptr);
+        const char* text = reinterpret_cast<const char*>(line_content_ptr);
+
+        __int64 bbox_ptr = 0;
+        GetOcrLineBoundingBox(line, &bbox_ptr);
+        float* bbox = reinterpret_cast<float*>(bbox_ptr);
+
+        printf("%02lld: %s\n", i, text);
+        if (bbox) {
+            printf("    BBox: (%.1f, %.1f), (%.1f, %.1f), (%.1f, %.1f), (%.1f, %.1f)\n",
+                bbox[0], bbox[1], bbox[2], bbox[3], bbox[4], bbox[5], bbox[6], bbox[7]);
+        }
+
+        __int64 wc = 0;
+        GetOcrLineWordCount(line, &wc);
+        for (__int64 j = 0; j < wc; j++) {
+            __int64 word = 0;
+            GetOcrWord(line, j, &word);
+            if (!word) continue;
+
+            __int64 word_content_ptr = 0;
+            GetOcrWordContent(word, &word_content_ptr);
+            const char* word_text = reinterpret_cast<const char*>(word_content_ptr);
+
+            __int64 word_bbox_ptr = 0;
+            GetOcrWordBoundingBox(word, &word_bbox_ptr);
+            float* word_bbox = reinterpret_cast<float*>(word_bbox_ptr);
+
+            // Optional: print word-level info
+            // printf("      Word %lld: %s\n", j, word_text);
+        }
+    }
 }
 
 int main(int argc, char *argv[]) {
-  //  char* file_name = "a1.png";
-  char *file_name = NULL;
-  if (argc > 1) {
-    file_name = argv[1];
-  } else {
-    printf("Usage: ocr.exe <abc.png>\n");
+    if (argc < 2) {
+        cout << "Usage: " << argv[0] << " <image_path>" << endl;
+        return 0;
+    }
+
+    try {
+        string imagePath = argv[1];
+        Mat img = imread(imagePath, IMREAD_UNCHANGED);
+        if (img.empty()) {
+            cerr << "Failed to read image: " << imagePath << endl;
+            return -1;
+        }
+
+        OneOcrEngine engine;
+        engine.Process(img);
+
+    } catch (const std::exception& e) {
+        cerr << "Error: " << e.what() << endl;
+        return -1;
+    }
+
     return 0;
-  }
-  Mat img = imread(file_name, IMREAD_UNCHANGED);
-  if (img.empty()) {
-    cout << "can't read image!" << endl;
-    return -1;
-  }
-
-  Mat img_rgba;
-  if (img.channels() == 3) {
-    cvtColor(img, img_rgba, COLOR_BGR2BGRA);
-  } else if (img.channels() == 4) {
-    img_rgba = img;
-  } else {
-    cout << "image type not support" << endl;
-    return -1;
-  }
-
-  int rows = img_rgba.rows;
-  int cols = img_rgba.cols;
-  size_t step = img_rgba.step;
-
-  size_t fileSize = rows * step;
-  Img ig = {.t = 3,
-            .col = cols,
-            .row = rows,
-            ._unk = 0,
-            .step = (__int64)step,
-            .data_ptr = (__int64)reinterpret_cast<char *>(img_rgba.data)};
-
-  ocr(ig);
-  return 0;
 }
