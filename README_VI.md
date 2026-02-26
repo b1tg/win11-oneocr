@@ -7,34 +7,25 @@ Dự án này cung cấp giao diện dòng lệnh C++ cho công cụ OCR mạnh 
 - **Hệ điều hành**: Windows 11 (Đã thử nghiệm trên bản 23H2).
 - **Trình biên dịch**: MSVC hỗ trợ C++20 (ví dụ: Visual Studio 2022).
 - **Thư viện phụ thuộc**: OpenCV (Đã thử nghiệm với bản 4.6.0).
-- **Tệp OCR**: Các tệp bản quyền từ Snipping Tool (xem phần Cài đặt).
+- **Tệp OCR**: Các tệp bản quyền từ Snipping Tool (Có hỗ trợ thiết lập tự động).
 
-## Cài đặt
+## Bắt đầu nhanh (Cài đặt)
 
 ### 1. Cài đặt OpenCV
-Tải xuống và giải nén OpenCV vào máy tính của bạn. Đặt biến môi trường `OPENCV_DIR` trỏ đến thư mục `build` của OpenCV, hoặc chỉnh sửa trực tiếp tệp `build.bat`.
+Tải xuống và giải nén OpenCV. Đặt biến môi trường `OPENCV_DIR` trỏ đến thư mục `build` của OpenCV.
 
-### 2. Lấy các tệp OCR
-Công cụ này yêu cầu ba tệp cụ thể từ phiên bản Snipping Tool gần đây của Windows 11:
-- `oneocr.dll`
-- `oneocr.onemodel`
-- `onnxruntime.dll`
+### 2. Thiết lập tự động & Biên dịch
+Dự án bao gồm một tập lệnh để tự động tìm và sao chép các tệp OCR cần thiết từ hệ thống Windows 11 của bạn (nếu bạn đã cài đặt Snipping Tool).
 
-#### Cách lấy các tệp này:
-1. Truy cập [https://store.rg-adguard.net](https://store.rg-adguard.net).
-2. Chọn **URL (link)** và dán: `https://apps.microsoft.com/detail/9mz95kl8mr0l`.
-3. Tải xuống tệp `msixbundle` của `Microsoft.ScreenSketch` mới nhất.
-4. Đổi tên tệp đã tải xuống thành `.zip` và giải nén.
-5. Bên trong, tìm tệp `msix` của `SnippingToolApp` phù hợp với kiến trúc máy tính của bạn (thường là `x64`).
-6. Đổi tên tệp `.msix` đó thành `.zip` và giải nén.
-7. Các tệp cần thiết nằm trong thư mục `SnippingTool`.
-8. **Sao chép 3 tệp này vào cùng thư mục với tệp `ocr.exe` sau khi biên dịch.**
-
-### 3. Biên dịch dự án
-Chạy tệp script batch:
+Chỉ cần chạy:
 ```batch
 build.bat
 ```
+Lệnh này sẽ:
+1. Tự động tìm và sao chép `oneocr.dll`, `oneocr.onemodel`, và `onnxruntime.dll` từ thư mục Snipping Tool trong `WindowsApps`.
+2. Biên dịch công cụ `ocr.exe`.
+
+**Lưu ý**: Nếu quá trình thiết lập tự động thất bại (ví dụ: do quyền truy cập hoặc phiên bản khác), vui lòng tham khảo [GUIDE_VI.md](GUIDE_VI.md) để biết hướng dẫn cài đặt thủ công.
 
 ## Cách sử dụng
 
@@ -56,6 +47,7 @@ Recognized 2 lines
 ```
 
 ## Tính năng
+- **Cấu hình bằng 0**: Tự động lấy các tệp cần thiết từ hệ thống.
 - **OCR Ngoại tuyến**: Không cần kết nối internet.
 - **Độ chính xác cao**: Sử dụng cùng một công cụ với Snipping Tool của Windows 11.
 - **Bounding Boxes**: Cung cấp tọa độ không gian cho mỗi dòng văn bản được nhận dạng.

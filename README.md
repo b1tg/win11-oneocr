@@ -7,34 +7,25 @@ This project provides a C++ command-line interface to the powerful OCR engine em
 - **Operating System**: Windows 11 (Tested on 23H2).
 - **Compiler**: MSVC with C++20 support (e.g., Visual Studio 2022).
 - **Dependencies**: OpenCV (Tested with 4.6.0).
-- **OCR Assets**: Proprietary files from the Snipping Tool (see Installation).
+- **OCR Assets**: Proprietary files from the Snipping Tool (Automated setup available).
 
-## Installation
+## Quick Start (Installation)
 
 ### 1. Install OpenCV
-Download and extract OpenCV to your machine. Set the `OPENCV_DIR` environment variable to the `build` directory of your OpenCV installation, or edit `build.bat` directly.
+Download and extract OpenCV. Set the `OPENCV_DIR` environment variable to the `build` directory of your OpenCV installation.
 
-### 2. Obtain OCR Files
-The engine requires three specific files from a recent Windows 11 version of the Snipping Tool:
-- `oneocr.dll`
-- `oneocr.onemodel`
-- `onnxruntime.dll`
+### 2. Automatic Setup & Build
+The project includes a script to automatically find and copy the necessary OCR files from your Windows 11 system if you have the Snipping Tool installed.
 
-#### How to get them:
-1. Go to [https://store.rg-adguard.net](https://store.rg-adguard.net).
-2. Select **URL (link)** and paste: `https://apps.microsoft.com/detail/9mz95kl8mr0l`.
-3. Download the most recent `Microsoft.ScreenSketch` `msixbundle` file.
-4. Rename the downloaded file to `.zip` and extract it.
-5. Inside, find the `SnippingToolApp` `msix` file corresponding to your architecture (usually `x64`).
-6. Rename that `.msix` to `.zip` and extract it.
-7. The required files are located in the `SnippingTool` folder.
-8. **Copy these 3 files into the same directory as your compiled `ocr.exe`.**
-
-### 3. Build the Project
-Run the provided batch script:
+Simply run:
 ```batch
 build.bat
 ```
+This will:
+1. Automatically locate and copy `oneocr.dll`, `oneocr.onemodel`, and `onnxruntime.dll` from the Snipping Tool folder in `WindowsApps`.
+2. Compile the `ocr.exe` tool.
+
+**Note**: If the automatic setup fails (e.g., due to permissions or a different version), please refer to [GUIDE.md](GUIDE.md) for manual installation instructions.
 
 ## Usage
 
@@ -56,6 +47,7 @@ Recognized 2 lines
 ```
 
 ## Features
+- **Zero Configuration**: Automatically pulls required assets from the system.
 - **Offline OCR**: No internet connection required.
 - **High Accuracy**: Uses the same engine as Windows 11's Snipping Tool.
 - **Bounding Boxes**: Provides spatial coordinates for each recognized line.

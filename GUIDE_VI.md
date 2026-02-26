@@ -5,67 +5,49 @@ Hướng dẫn này dành cho những người muốn sử dụng tính năng nh
 ---
 
 ## 1. Bạn cần chuẩn bị những gì?
-*   **Máy tính chạy Windows 11**: Công cụ này sử dụng các tính năng được xây dựng sẵn trong Windows 11.
-*   **Công cụ chính**: Tệp `ocr.exe` (bạn sẽ tạo/biên dịch tệp này).
-*   **3 tệp đặc biệt**: Đây là "bộ não" của ứng dụng, được lấy từ công cụ Snipping Tool của Windows 11.
+*   **Máy tính chạy Windows 11**: Công cụ này sử dụng các tính năng có sẵn trong Windows 11.
+*   **Visual Studio**: Bản "Community" miễn phí, chọn "Desktop development with C++" khi cài đặt.
+*   **OpenCV**: Tải và giải nén từ [opencv.org](https://opencv.org/releases/).
 
 ---
 
-## 2. Cách lấy "bộ não" (Các tệp OCR)
-Công cụ OCR này thuộc bản quyền của Microsoft. Để sử dụng, bạn cần sao chép 3 tệp từ Snipping Tool chính thức.
+## 2. Cài đặt nhanh (Cách dễ nhất)
+Chúng tôi đã tự động hóa hầu hết các bước. Nếu máy tính Windows 11 của bạn đã cài Snipping Tool, tập lệnh biên dịch sẽ tự lo mọi việc.
 
-1.  Mở trình duyệt web và truy cập [https://store.rg-adguard.net](https://store.rg-adguard.net).
-2.  Trong ô nhập liệu, dán liên kết này: `https://apps.microsoft.com/detail/9mz95kl8mr0l`.
-3.  Nhấn nút có dấu tích (check).
-4.  Tìm tệp có đuôi `.msixbundle` (thường bắt đầu bằng `Microsoft.ScreenSketch`). Tải xuống bản mới nhất (thường nằm ở cuối danh sách).
-5.  Tìm tệp bạn vừa tải về. Chuột phải vào tệp và chọn **Rename** (Đổi tên). Thêm `.zip` vào cuối tên tệp (ví dụ: `ten_tep.msixbundle.zip`).
-6.  Mở tệp "zip" đó ra và tìm một tệp khác có tên `SnippingToolApp_..._x64.msix`.
-7.  Sao chép tệp `.msix` đó ra màn hình chính (Desktop) và cũng đổi tên nó bằng cách thêm `.zip` vào cuối.
-8.  Mở tệp zip mới này và vào thư mục `SnippingTool`.
-9.  Tìm **3 tệp sau** và sao chép chúng vào thư mục bạn dự định đặt công cụ OCR:
-    *   `oneocr.dll`
-    *   `oneocr.onemodel`
-    *   `onnxruntime.dll`
-
----
-
-## 3. Cách biên dịch công cụ (Dành cho người mới bắt đầu)
-Nếu bạn chỉ có mã nguồn và cần biến nó thành một chương trình chạy được (`ocr.exe`):
-
-1.  **Cài đặt Visual Studio**: Tải xuống phiên bản "Community" miễn phí từ Microsoft. Trong quá trình cài đặt, hãy tích vào ô **"Desktop development with C++"**.
-2.  **Tải OpenCV**:
-    *   Truy cập [opencv.org](https://opencv.org/releases/) và tải phiên bản dành cho Windows.
-    *   Chạy tệp vừa tải để giải nén (ví dụ: giải nén vào `C:\opencv`).
-3.  **Chuẩn bị biên dịch**:
-    *   Mở thư mục chứa các tệp mã nguồn (`ocr.cpp`, `build.bat`).
-    *   Chuột phải vào tệp `build.bat` và chọn **Edit** (Chỉnh sửa).
-    *   Thay đổi dòng `set OPENCV_DIR=...` thành đường dẫn nơi bạn đã giải nén OpenCV (ví dụ: `set OPENCV_DIR=C:\opencv\build`). Lưu và đóng lại.
-4.  **Chạy lệnh biên dịch**:
-    *   Tìm kiếm **"Developer Command Prompt for VS"** trong Start Menu và mở nó lên.
-    *   Gõ `cd` kèm một dấu cách, sau đó kéo thư mục chứa mã nguồn của bạn vào cửa sổ đó. Nhấn Enter.
+1.  **Chuẩn bị OpenCV**: Giải nén OpenCV vào một thư mục (ví dụ: `C:\opencv`).
+2.  **Chỉnh sửa `build.bat`**: Chuột phải vào `build.bat`, chọn **Edit**, và sửa thành `set OPENCV_DIR=C:\opencv\build`.
+3.  **Biên dịch**:
+    *   Mở **"Developer Command Prompt for VS"** từ Start Menu.
+    *   Dùng lệnh `cd` để vào thư mục dự án.
     *   Gõ `build.bat` và nhấn Enter.
-    *   Nếu mọi việc suôn sẻ, bạn sẽ thấy tệp `ocr.exe` xuất hiện trong thư mục!
+
+Tập lệnh sẽ tự động tìm `oneocr.dll`, `oneocr.onemodel`, và `onnxruntime.dll` từ hệ thống và sao chép chúng vào thư mục của bạn!
 
 ---
 
-## 4. Cách sử dụng công cụ
-Sau khi bạn đã có `ocr.exe` và **3 tệp đặc biệt** trong cùng một thư mục:
+## 3. Cài đặt thủ công (Nếu cách trên thất bại)
+Nếu tập lệnh tự động không tìm thấy tệp, bạn cần sao chép chúng thủ công:
 
-1.  Mở **Command Prompt** (tìm `cmd` trong Start Menu).
-2.  Di chuyển đến thư mục của bạn bằng lệnh `cd` (giống như bước biên dịch ở trên).
-3.  Gõ lệnh sau và nhấn Enter:
+1.  Truy cập [https://store.rg-adguard.net](https://store.rg-adguard.net).
+2.  Dán liên kết: `https://apps.microsoft.com/detail/9mz95kl8mr0l`.
+3.  Tải về tệp `.msixbundle` mới nhất.
+4.  Đổi tên thành `.zip`, mở ra và tìm tệp `SnippingToolApp_..._x64.msix`.
+5.  Đổi tên tệp `.msix` đó thành `.zip`, mở ra và vào thư mục `SnippingTool`.
+6.  Sao chép `oneocr.dll`, `oneocr.onemodel`, và `onnxruntime.dll` vào thư mục dự án của bạn.
+
+---
+
+## 4. Cách sử dụng
+1.  Mở **Command Prompt** (`cmd`).
+2.  Di chuyển vào thư mục của bạn.
+3.  Gõ lệnh:
     ```cmd
     ocr.exe "C:\Duong\Dan\Den\Anh\Cua\Ban.jpg"
     ```
-    *(Thay thế đường dẫn bằng vị trí thực tế của bức ảnh bạn muốn đọc)*.
-
-### Kết quả có ý nghĩa gì?
-*   Công cụ sẽ liệt kê từng dòng văn bản mà nó tìm thấy.
-*   Các con số `BBox` (Bounding Box) cho bạn biết chính xác vị trí của văn bản đó trên ảnh (rất hữu ích nếu bạn là người phát triển ứng dụng!).
 
 ---
 
-## 5. Xử lý lỗi thường gặp
-*   **"Failed to load oneocr.dll"**: Đảm bảo 3 tệp bạn đã sao chép ở Bước 2 nằm cùng thư mục với `ocr.exe`.
-*   **"Can't read image!"**: Kiểm tra xem đường dẫn ảnh có đúng không. Nếu đường dẫn có khoảng trắng, hãy nhớ đặt nó trong dấu "ngoặc kép".
-*   **"OCR model loaded... sau đó bị văng"**: Lỗi này thường xảy ra nếu tệp `oneocr.onemodel` bị thiếu hoặc bị hỏng. Hãy thử sao chép lại tệp đó từ thư mục Snipping Tool.
+## 5. Xử lý lỗi
+*   **Lỗi quyền truy cập (Permissions)**: Nếu việc tự động lấy tệp thất bại, hãy thử chạy "Developer Command Prompt" với quyền **Administrator**.
+*   **"Failed to load oneocr.dll"**: Kiểm tra xem 3 tệp cần thiết đã có trong thư mục chưa.
+*   **"Can't read image!"**: Đảm bảo đường dẫn ảnh đúng và được đặt trong "ngoặc kép" nếu có khoảng trắng.

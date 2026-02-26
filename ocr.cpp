@@ -6,6 +6,7 @@
 #include <string>
 #include <stdexcept>
 #include <memory>
+#include <filesystem>
 
 #include <opencv2/opencv.hpp>
 
@@ -68,7 +69,16 @@ private:
     CreateOcrPipeline_t CreateOcrPipeline;
 
     void loadFunctions();
+    std::string getExeDir();
 };
+
+std::string OneOcrEngine::getExeDir() {
+    char path[MAX_PATH];
+    GetModuleFileNameA(NULL, path, MAX_PATH);
+    std::string strPath = path;
+    size_t lastSlash = strPath.find_last_of("\\/");
+    return (lastSlash == std::string::npos) ? "." : strPath.substr(0, lastSlash);
+}
 
 OneOcrEngine::OneOcrEngine(const std::string& dllPath) {
     m_hDLL = LoadLibraryA(dllPath.c_str());
@@ -139,10 +149,17 @@ void OneOcrEngine::Process(const Mat& img) {
     if (OcrInitOptionsSetUseModelDelayLoad(ctx, 0) != 0) throw std::runtime_error("OcrInitOptionsSetUseModelDelayLoad failed");
 
     const char *key = "kj)TGtrK>f]b[Piow.gU+nC@s\"\"\"\"\"\"4";
-    if (CreateOcrPipeline((__int64)"oneocr.onemodel", (__int64)key, ctx, &pipeline) != 0) {
+
+    // Try to find the model file in the executable directory first
+    std::string modelPath = getExeDir() + "\\oneocr.onemodel";
+    if (!std::filesystem::exists(modelPath)) {
+        modelPath = "oneocr.onemodel";
+    }
+
+    if (CreateOcrPipeline((__int64)modelPath.c_str(), (__int64)key, ctx, &pipeline) != 0) {
         throw std::runtime_error("CreateOcrPipeline failed.\n"
             "This usually means 'oneocr.onemodel' is missing or the decryption key is invalid.\n"
-            "Ensure 'oneocr.onemodel' is in the same folder as the executable.");
+            "Ensure 'oneocr.onemodel' is in the same folder as the executable or in the current directory.");
     }
 
     cout << "OCR model loaded..." << endl;
